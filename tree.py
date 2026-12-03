@@ -36,8 +36,16 @@ class Pixel:
 
 
 class RGBXmasTree(SourceMixin, SPIDevice):
-    def __init__(self, pixels=25, brightness=0.5, mosi_pin=12, clock_pin=25, *args, **kwargs):
-        super(RGBXmasTree, self).__init__(mosi_pin=mosi_pin, clock_pin=clock_pin, *args, **kwargs)
+    def __init__(self, pixels=25, brightness=0.05, mosi_pin=12, clock_pin=25, select_pin=16, *args, **kwargs):
+        # Bookworm/lgpio cannot claim GPIO8 (SPI CE0) when SPI is enabled.
+        # Use an unused GPIO for the software-SPI select pin instead.
+        super(RGBXmasTree, self).__init__(
+                mosi_pin=mosi_pin,
+                clock_pin=clock_pin,
+                select_pin=select_pin,
+                *args,
+                **kwargs
+                )
         self._all = [Pixel(parent=self, index=i) for i in range(pixels)]
         self._value = [(0, 0, 0)] * pixels
         self.brightness = brightness
@@ -70,10 +78,12 @@ class RGBXmasTree(SourceMixin, SPIDevice):
 
     @brightness.setter
     def brightness(self, brightness):
-        max_brightness = 31
+        max_brightness = 10
+        brightness = max(0, min(1, brightness))
         self._brightness_bits = int(brightness * max_brightness)
         self._brightness = brightness
-        self.value = self.value
+        current = self._value
+        self.value = current
 
     @property
     def value(self):
@@ -104,5 +114,5 @@ class RGBXmasTree(SourceMixin, SPIDevice):
 
 if __name__ == '__main__':
     tree = RGBXmasTree()
-    
+
     tree.on()
